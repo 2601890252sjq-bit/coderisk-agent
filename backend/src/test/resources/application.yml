@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:coderisk-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: true
+  ai:
+    openai:
+      api-key: test-key
+      embedding:
+        options:
+          dimensions: 384
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+
+coderisk:
+  api-version: 0.1.0
+  review:
+    async-mode: sync
+  rag:
+    provider: spring-ai
+    vector-store: memory
+    embedding:
+      dimensions: 384
+  ai:
+    provider: deterministic

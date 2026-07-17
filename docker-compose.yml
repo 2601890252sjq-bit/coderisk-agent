@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: coderisk-postgres
+    environment:
+      POSTGRES_DB: coderisk
+      POSTGRES_USER: coderisk
+      POSTGRES_PASSWORD: coderisk
+    ports:
+      - "5432:5432"
+    volumes:
+      - coderisk-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coderisk -d coderisk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: coderisk-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  coderisk-postgres-data:
+
