@@ -2,6 +2,8 @@ package com.coderisk.publishing;
 
 import com.coderisk.persistence.PublishedCommentJdbcStore;
 import com.coderisk.pullrequest.PullRequestRecord;
+import com.coderisk.repository.RepositoryRecord;
+import com.coderisk.repository.RepositoryService;
 import com.coderisk.review.ReviewRunRecord;
 import com.coderisk.review.ReviewRunReport;
 import org.springframework.stereotype.Service;
@@ -10,11 +12,19 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
-public class MockPrCommentPublisher {
+public class ReviewCommentPublisher {
     private final PublishedCommentJdbcStore commentStore;
+    private final RepositoryService repositoryService;
+    private final ExternalCommentPublisherRegistry publisherRegistry;
 
-    public MockPrCommentPublisher(PublishedCommentJdbcStore commentStore) {
+    public ReviewCommentPublisher(
+            PublishedCommentJdbcStore commentStore,
+            RepositoryService repositoryService,
+            ExternalCommentPublisherRegistry publisherRegistry
+    ) {
         this.commentStore = commentStore;
+        this.repositoryService = repositoryService;
+        this.publisherRegistry = publisherRegistry;
     }
 
     public PublishedCommentRecord publish(
@@ -24,21 +34,23 @@ public class MockPrCommentPublisher {
             String approvedBy,
             String note
     ) {
+        String body = renderBody(pullRequest, report, approvedBy, note);
+        RepositoryRecord repository = repositoryService.get(pullRequest.repositoryId());
+        ExternalComment externalComment = publisherRegistry.getPublisher(repository.provider())
+                .publish(repository, pullRequest.number(), body);
         PublishedCommentRecord comment = new PublishedCommentRecord(
                 UUID.randomUUID(),
-                "github_mock",
+                externalComment.provider(),
                 pullRequest.id(),
                 reviewRun.id(),
                 null,
-                renderBody(pullRequest, report, approvedBy, note),
+                body,
+                externalComment.externalId(),
+                externalComment.externalUrl(),
                 OffsetDateTime.now()
         );
         commentStore.save(comment);
         return comment;
-    }
-
-    public PublishedCommentRecord get(UUID id) {
-        return commentStore.get(id);
     }
 
     private String renderBody(

@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -197,7 +198,10 @@ class MockReviewFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.finding_id").value(findingId))
                 .andExpect(jsonPath("$.data.published_comment_id", notNullValue()))
-                .andExpect(jsonPath("$.data.published_url", containsString("github.com/mock")));
+                .andExpect(jsonPath(
+                        "$.data.published_url",
+                        startsWith("https://github.com/demo/coderisk-demo-shop/pull/42#comment-")
+                ));
         assertTableCount("published_comments", 1);
 
         mockMvc.perform(post("/api/v1/findings/{findingId}/feedback", findingId)

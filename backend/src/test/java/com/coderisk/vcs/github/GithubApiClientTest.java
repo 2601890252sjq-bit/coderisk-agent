@@ -3,6 +3,7 @@ package com.coderisk.vcs.github;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -10,7 +11,9 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -93,6 +96,33 @@ class GithubApiClientTest {
                 );
         assertThat(files.get(1).status()).isEqualTo("removed");
         assertThat(files.get(1).patch()).isNull();
+        server.verify();
+    }
+
+    @Test
+    void createsPullRequestConversationComment() {
+        server.expect(requestTo("https://api.github.test/repos/octo/demo/issues/7/comments"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {"body":"## CodeRisk Agent\\n\\nApproved finding"}
+                        """))
+                .andRespond(withSuccess("""
+                        {
+                          "id": 98765,
+                          "html_url": "https://github.com/octo/demo/pull/7#issuecomment-98765"
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        GithubCommentResponse comment = client.createPullRequestComment(
+                "octo",
+                "demo",
+                7,
+                "## CodeRisk Agent\n\nApproved finding"
+        );
+
+        assertThat(comment.id()).isEqualTo(98765L);
+        assertThat(comment.htmlUrl())
+                .isEqualTo("https://github.com/octo/demo/pull/7#issuecomment-98765");
         server.verify();
     }
 }

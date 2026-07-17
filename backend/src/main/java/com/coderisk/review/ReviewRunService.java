@@ -5,8 +5,8 @@ import com.coderisk.finding.FindingService;
 import com.coderisk.persistence.ReviewReportJdbcStore;
 import com.coderisk.persistence.ReviewRunJdbcStore;
 import com.coderisk.persistence.ReviewRunStatusEventJdbcStore;
-import com.coderisk.publishing.MockPrCommentPublisher;
 import com.coderisk.publishing.PublishedCommentRecord;
+import com.coderisk.publishing.ReviewCommentPublisher;
 import com.coderisk.pullrequest.PullRequestRecord;
 import com.coderisk.pullrequest.PullRequestService;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ public class ReviewRunService {
     private final ReviewRunWorker reviewRunWorker;
     private final ReviewRunAsyncLauncher asyncLauncher;
     private final ReviewRunProperties reviewRunProperties;
-    private final MockPrCommentPublisher commentPublisher;
+    private final ReviewCommentPublisher commentPublisher;
     private final ReviewRunJdbcStore reviewRunStore;
     private final ReviewReportJdbcStore reportStore;
     private final ReviewRunStatusEventJdbcStore statusEventStore;
@@ -33,7 +33,7 @@ public class ReviewRunService {
             ReviewRunWorker reviewRunWorker,
             ReviewRunAsyncLauncher asyncLauncher,
             ReviewRunProperties reviewRunProperties,
-            MockPrCommentPublisher commentPublisher,
+            ReviewCommentPublisher commentPublisher,
             ReviewRunJdbcStore reviewRunStore,
             ReviewReportJdbcStore reportStore,
             ReviewRunStatusEventJdbcStore statusEventStore,
@@ -91,8 +91,10 @@ public class ReviewRunService {
 
     public ReviewApprovalResult approve(UUID reviewRunId, ApproveReviewRunRequest request) {
         ReviewRunRecord current = get(reviewRunId);
-        stateMachine.requireTransition(current.status(), ReviewRunStatus.PUBLISHING);
-        reviewRunStore.updateStatus(reviewRunId, ReviewRunStatus.PUBLISHING);
+        if (current.status() != ReviewRunStatus.PUBLISHING) {
+            stateMachine.requireTransition(current.status(), ReviewRunStatus.PUBLISHING);
+            reviewRunStore.updateStatus(reviewRunId, ReviewRunStatus.PUBLISHING);
+        }
         ReviewRunRecord publishing = get(reviewRunId);
 
         PullRequestRecord pullRequest = pullRequestService.get(current.pullRequestId());

@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -71,6 +72,20 @@ public class GithubApiClient {
         }
 
         return List.copyOf(files);
+    }
+
+    public GithubCommentResponse createPullRequestComment(
+            String owner,
+            String repository,
+            int number,
+            String body
+    ) {
+        return restClient.post()
+                .uri("/repos/{owner}/{repository}/issues/{number}/comments", owner, repository, number)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("body", body))
+                .retrieve()
+                .body(GithubCommentResponse.class);
     }
 
     private URI nextPage(String linkHeader) {

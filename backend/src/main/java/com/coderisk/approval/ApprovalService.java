@@ -79,7 +79,7 @@ public class ApprovalService {
         return new PublishFindingCommentResult(
                 findingId,
                 comment.id(),
-                "https://github.com/mock/pull/" + pullRequest.number() + "#comment-" + comment.id()
+                comment.externalUrl()
         );
     }
 

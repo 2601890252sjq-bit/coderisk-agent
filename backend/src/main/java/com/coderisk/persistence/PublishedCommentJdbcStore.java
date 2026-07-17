@@ -22,8 +22,9 @@ public class PublishedCommentJdbcStore {
         jdbcTemplate.update(
                 """
                         insert into published_comments (
-                            id, provider, pull_request_id, review_run_id, finding_id, body, published_at
-                        ) values (?, ?, ?, ?, ?, ?, ?)
+                            id, provider, pull_request_id, review_run_id, finding_id, body,
+                            external_comment_id, external_url, published_at
+                        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                 comment.id(),
                 comment.provider(),
@@ -31,6 +32,8 @@ public class PublishedCommentJdbcStore {
                 comment.reviewRunId(),
                 comment.findingId(),
                 comment.body(),
+                comment.externalCommentId(),
+                comment.externalUrl(),
                 comment.publishedAt()
         );
     }
@@ -38,7 +41,8 @@ public class PublishedCommentJdbcStore {
     public PublishedCommentRecord get(UUID id) {
         List<PublishedCommentRecord> comments = jdbcTemplate.query(
                 """
-                        select id, provider, pull_request_id, review_run_id, finding_id, body, published_at
+                        select id, provider, pull_request_id, review_run_id, finding_id, body,
+                               external_comment_id, external_url, published_at
                         from published_comments
                         where id = ?
                         """,
@@ -59,6 +63,8 @@ public class PublishedCommentJdbcStore {
                 resultSet.getObject("review_run_id", UUID.class),
                 resultSet.getObject("finding_id", UUID.class),
                 resultSet.getString("body"),
+                resultSet.getString("external_comment_id"),
+                resultSet.getString("external_url"),
                 resultSet.getObject("published_at", OffsetDateTime.class)
         );
     }
