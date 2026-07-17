@@ -13,7 +13,7 @@
 
 **工作职责：**
 
-- 负责 Webhook → 审查任务 → 状态机 → 异步 Worker → 落库全链路；Dashboard 展示时间线、报告与 Agent 轨迹。
+- 负责 GitHub REST 接入 → 审查任务 → 状态机 → 异步 Worker → 落库全链路；Dashboard 展示时间线、报告与 Agent 轨迹，预留 Webhook 自动触发入口。
 - 基于 Spring AI 构建 Hybrid RAG：Embedding + PgVector 分块索引，向量与关键词融合召回，变更文件强制绑定，Evidence 与结论双向关联。
 - 以 @Tool + ChatClient 封装 Agent 工具集，Loop 编排 + AgentTrace 可观测；Finding Verifier 拦截无效证据与危险建议。
 - ChatClient 串联多步审查 Loop，结构化输出对接 Verifier，与状态机联动；模型 Provider 可插拔。
@@ -133,7 +133,7 @@ CodeRisk Agent 是一套 **AI 驱动的 Pull Request 风险审查平台**，服�
 ### 7. 工作职责（详细版）
 
 **（1）平台核心链路**  
-负责 Webhook → 审查任务 → 状态机 → 异步 Worker → 落库全链路；PR diff 自动拉取，审查进度与结果持久化，Dashboard 展示时间线、报告与 Agent 轨迹。
+负责 GitHub REST 导入 → 审查任务 → 状态机 → 异步 Worker → 落库全链路；真实 PR changed files 自动拉取，审查进度与结果持久化，Dashboard 展示时间线、报告与 Agent 轨迹。
 
 **（2）Hybrid RAG**  
 基于 Spring AI `EmbeddingModel` + `PgVectorStore` 做代码/文档分块向量化；向量与关键词融合召回，结合 PR 变更文件匹配证据，Evidence Card 与风险结论双向绑定，输出可追溯。
@@ -152,7 +152,7 @@ CodeRisk Agent 是一套 **AI 驱动的 Pull Request 风险审查平台**，服�
 - 实现 **Hybrid RAG 证据召回**，向量 + 关键词 + 变更文件三路融合
 - 建立 **Agent 可观测体系**：六步 AgentTrace，每步耗时与摘要可回溯
 - **Finding Verifier** 对高危结论强制证据绑定，拦截危险建议类幻觉
-- 后端 **16+ 单元/集成测试** 覆盖核心链路（Agent Loop、RAG、审查流程）
+- 后端 **30+ 单元/集成测试** 覆盖核心链路（GitHub Adapter、Agent Loop、RAG、审查流程、Golden Eval）
 - Dashboard 支持 **时间线、Finding 审批、反馈** 等人机协同能力
 
 ---
@@ -163,7 +163,8 @@ CodeRisk Agent 是一套 **AI 驱动的 Pull Request 风险审查平台**，服�
 - 主导 Spring AI 接入，替换自研 HttpClient，统一 Chat / Embedding / VectorStore
 - 设计 Hybrid RAG 检索策略与 changed-file 强制绑定机制
 - 实现 FindingVerifier 规则体系与 AgentTrace 落库方案
-- 编写集成测试保障 mock PR 端到端审查流程可回归
+- 接入真实 GitHub PR 读取与 conversation comment，保留 Mock PR 作为离线回归兜底
+- 建立 PR #42 golden Eval，固定校验风险结论、规则命中与 Agent 工具轨迹
 
 ---
 
@@ -179,9 +180,10 @@ CodeRisk Agent 是一套 **AI 驱动的 Pull Request 风险审查平台**，服�
 | ---------------------------------------- | -------------------- |
 | 状态机、Worker、Agent Loop、Verifier、Spring AI | ✅ 已实现                |
 | Hybrid RAG + PgVector                    | ✅ 链路已实现（demo 语料）     |
-| GitHub Webhook / 真 GitHub API            | 架构设计，当前 REST/mock 触发 |
+| 真 GitHub API                             | ✅ 公开 PR 读取与 conversation comment |
+| GitHub Webhook                            | 架构设计，当前 Dashboard/REST 手动触发 |
 | Docker 内执行 PR 测试                         | 架构预留，尚未接入            |
-| 真 GitHub 发评论                             | Mock Publisher       |
+| Eval Harness                             | ✅ 单 golden case；多 case 指标待扩展 |
 
 ---
 

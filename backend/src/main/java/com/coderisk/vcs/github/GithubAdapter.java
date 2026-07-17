@@ -39,6 +39,7 @@ public class GithubAdapter implements VcsAdapter {
                 pullRequest.head().ref(),
                 pullRequest.base().sha(),
                 pullRequest.head().sha(),
+                // Checks API is outside this slice; unknown CI must not be reported as a failure.
                 true,
                 changedFiles
         );

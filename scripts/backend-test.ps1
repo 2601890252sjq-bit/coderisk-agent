@@ -1,5 +1,6 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$env:JAVA_HOME = Join-Path $root ".tools\jdk-21"
-& (Join-Path $root ".tools\maven\bin\mvn.cmd") -f (Join-Path $root "backend\pom.xml") test
+. (Join-Path $PSScriptRoot "java-tooling.ps1")
+$maven = Get-CodeRiskMavenCommand -Root $root
+& $maven -f (Join-Path $root "backend\pom.xml") test
 

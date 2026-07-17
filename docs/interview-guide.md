@@ -22,8 +22,8 @@ GitHub PR 事件
 Dashboard：时间线 / 报告 / 证据卡 / 审批 / 发布评论
 ```
 
-**Demo 路径（可跑通）：** 创建 mock 仓库 → 导入 PR #42 → 触发审查 → `WAITING_HUMAN` → 审批 → `DONE`。  
-集成测试：`backend/src/test/java/com/coderisk/review/MockReviewFlowIntegrationTest.java`
+**Demo 路径（可跑通）：** 导入真实公开 PR → 触发审查 → `WAITING_HUMAN` → 审批 → 发布 GitHub conversation comment → `DONE`。
+离线兜底为 Mock PR #42；集成测试：`backend/src/test/java/com/coderisk/review/MockReviewFlowIntegrationTest.java`
 
 ---
 
@@ -294,7 +294,7 @@ A：Loop 在 `VERIFYING` 后结束于 `WAITING_HUMAN`；审批、发评论是 Lo
 4. **LLM：** 结论「关键支付路径变更，需人工审批」，引用证据 ID  
 5. **Verifier：** 5 条 Finding 全部通过（AI Finding 有 code/test 证据）  
 6. **结果：** `WAITING_HUMAN`；Dashboard 见 6 步 trace  
-7. **人审：** Approve → Publish mock comment → Feedback → `DONE`
+7. **人审：** Approve → 按 repository provider 发布真实/Mock comment → Feedback → `DONE`
 
 ---
 
@@ -310,7 +310,9 @@ A：Loop 在 `VERIFYING` 后结束于 `WAITING_HUMAN`；审批、发评论是 Lo
 | AgentTrace 六步                | ✅            |                                         |
 | Finding Verifier             | ✅            | 5 条规则有单测                                |
 | Docker 执行测试                  | 设计           | 无容器 runner；EXECUTING_CHECKS 占位          |
-| 真 GitHub 发评论                 | Mock         | `MockCommentPublisher`                  |
+| 真实 GitHub PR 读取              | ✅            | REST API 拉取 PR 元数据与 changed files        |
+| 真 GitHub 发评论                 | ✅            | 人审后发布 conversation comment，保存外部 ID/URL |
+| Eval Harness                  | ✅ 最小闭环      | PR #42 golden case 固定回放；多 case 指标待扩展    |
 
 ---
 
@@ -320,7 +322,7 @@ A：Loop 在 `VERIFYING` 后结束于 `WAITING_HUMAN`；审批、发评论是 Lo
 A：四条线：① 状态机 + 持久化审查对象，不是一次性对话；② RAG 证据与 Finding 硬绑定；③ Verifier 规则兜底；④ 全链路 AgentTrace 可审计。LLM 只是一环。
 
 **Q：如果让你上生产，最先补什么？**  
-A：Webhook + 签名验真、真 GitHub API、仓库 clone 索引 pipeline、async 队列、Docker/CI 测试 step、监控（每状态耗时、RAG 命中率、Verifier 拒绝率）。
+A：GitHub App + Webhook 签名验真、私有仓库授权、仓库 clone 索引 pipeline、async 队列、Docker/CI 测试 step、监控（每状态耗时、RAG 命中率、Verifier 拒绝率）。
 
 **Q：最大技术难点？**  
 A：**证据质量与幻觉控制**：RAG 召回要覆盖变更文件；Verifier 约束高危结论；结构化输出 + 人工审批闭环。
@@ -332,7 +334,7 @@ A：与 Spring Boot 一体、`ChatClient` + `@Tool` + `EmbeddingModel` + `Vector
 
 ## 附：简历四条（面试用短版）
 
-1. **平台核心链路：** Webhook → 审查任务 → 状态机 → 异步 Worker → 落库；Dashboard 展示时间线、报告与 Agent 轨迹。  
+1. **平台核心链路：** GitHub REST 导入 → 审查任务 → 状态机 → 异步 Worker → 落库；Dashboard 展示时间线、报告与 Agent 轨迹，Webhook 为下一阶段自动触发入口。
 2. **Hybrid RAG：** Spring AI Embedding + PgVector；向量关键词融合 + 变更文件绑定；Evidence 与结论双向关联。  
 3. **Agent Harness：** @Tool + ChatClient 工具化；Loop 编排 + AgentTrace；Verifier 拦截幻觉；Docker 测试为执行层扩展。  
 4. **Agent Loop：** ChatClient 串联六步；结构化 entity 输出；状态机联动；Provider 可插拔。
