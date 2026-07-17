@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -47,6 +48,45 @@ public class PullRequestJdbcStore {
                 pullRequest.ciPassed(),
                 writeJson(pullRequest.changedFiles())
         );
+    }
+
+    public void upsert(PullRequestRecord pullRequest) {
+        int updated = jdbcTemplate.update(
+                """
+                        update pull_requests
+                        set title = ?, description = ?, author = ?, base_branch = ?, head_branch = ?,
+                            base_sha = ?, head_sha = ?, ci_passed = ?, changed_files_json = ?
+                        where id = ?
+                        """,
+                pullRequest.title(),
+                pullRequest.description(),
+                pullRequest.author(),
+                pullRequest.baseBranch(),
+                pullRequest.headBranch(),
+                pullRequest.baseSha(),
+                pullRequest.headSha(),
+                pullRequest.ciPassed(),
+                writeJson(pullRequest.changedFiles()),
+                pullRequest.id()
+        );
+        if (updated == 0) {
+            save(pullRequest);
+        }
+    }
+
+    public Optional<PullRequestRecord> findByRepositoryAndNumber(UUID repositoryId, int number) {
+        List<PullRequestRecord> pullRequests = jdbcTemplate.query(
+                """
+                        select id, repository_id, pr_number, title, description, author,
+                               base_branch, head_branch, base_sha, head_sha, ci_passed, changed_files_json
+                        from pull_requests
+                        where repository_id = ? and pr_number = ?
+                        """,
+                this::mapRow,
+                repositoryId,
+                number
+        );
+        return pullRequests.stream().findFirst();
     }
 
     public PullRequestRecord get(UUID id) {

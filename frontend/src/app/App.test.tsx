@@ -30,6 +30,28 @@ describe('App', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/health');
   });
 
+  it('renders inputs for a real GitHub pull request', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: { status: 'ok', version: '0.1.0', time: '2026-06-30T09:00:00Z' },
+          request_id: 'req_health'
+        })
+      })
+    );
+
+    render(<App />);
+    await screen.findByText('Backend status: ok');
+
+    expect(screen.getByLabelText('GitHub owner')).toBeInTheDocument();
+    expect(screen.getByLabelText('Repository name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pull request number')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run GitHub review' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run mock review' })).toBeInTheDocument();
+  });
+
   it('runs the mock review flow and renders findings with actions', async () => {
     const fetchMock = vi
       .fn()

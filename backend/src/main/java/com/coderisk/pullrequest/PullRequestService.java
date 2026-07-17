@@ -31,9 +31,12 @@ public class PullRequestService {
         RepositoryRecord repository = repositoryService.get(repositoryId);
         VcsAdapter adapter = vcsAdapterRegistry.getAdapter(repository.provider());
         VcsPullRequest vcsPullRequest = adapter.getPullRequest(repository, number);
+        UUID pullRequestId = pullRequestStore.findByRepositoryAndNumber(repositoryId, number)
+                .map(PullRequestRecord::id)
+                .orElseGet(UUID::randomUUID);
 
         PullRequestRecord pullRequest = new PullRequestRecord(
-                UUID.randomUUID(),
+                pullRequestId,
                 repositoryId,
                 vcsPullRequest.number(),
                 vcsPullRequest.title(),
@@ -46,7 +49,7 @@ public class PullRequestService {
                 vcsPullRequest.ciPassed(),
                 vcsPullRequest.changedFiles()
         );
-        pullRequestStore.save(pullRequest);
+        pullRequestStore.upsert(pullRequest);
         return pullRequest;
     }
 

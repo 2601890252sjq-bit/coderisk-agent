@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { getHealth } from '../api/health';
 import {
   FeedbackSummary,
@@ -8,9 +9,10 @@ import {
   approveFinding,
   getFeedbackSummary,
   publishFindingComment,
+  runReview,
   runMockReview,
   submitFindingFeedback
-} from '../api/mockReview';
+} from '../api/reviewApi';
 import './styles.css';
 
 type HealthState =
@@ -28,6 +30,9 @@ export function App() {
   const [publishedComments, setPublishedComments] = useState<Record<string, PublishFindingCommentResult>>({});
   const [feedbackSummary, setFeedbackSummary] = useState<FeedbackSummary | null>(null);
   const [busyFindingId, setBusyFindingId] = useState<string | null>(null);
+  const [githubOwner, setGithubOwner] = useState('');
+  const [githubRepository, setGithubRepository] = useState('');
+  const [pullRequestNumber, setPullRequestNumber] = useState('1');
 
   useEffect(() => {
     let active = true;
@@ -56,18 +61,55 @@ export function App() {
     };
   }, []);
 
-  async function handleRunMockReview() {
-    setReviewRunning(true);
+  function applyReviewResult(result: MockReviewResult) {
+    setReviewResult(result);
+    setFindings(result.report.findings);
+  }
+
+  function resetReviewState() {
     setReviewError(null);
     setActionError(null);
     setPublishedComments({});
     setFeedbackSummary(null);
+  }
+
+  async function handleRunMockReview() {
+    setReviewRunning(true);
+    resetReviewState();
     try {
       const result = await runMockReview();
-      setReviewResult(result);
-      setFindings(result.report.findings);
+      applyReviewResult(result);
     } catch (error) {
       setReviewError(error instanceof Error ? error.message : 'Mock review failed');
+    } finally {
+      setReviewRunning(false);
+    }
+  }
+
+  async function handleRunGithubReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const number = Number.parseInt(pullRequestNumber, 10);
+    if (!githubOwner.trim() || !githubRepository.trim() || !Number.isInteger(number) || number < 1) {
+      setReviewError('Enter a GitHub owner, repository name, and valid pull request number.');
+      return;
+    }
+
+    setReviewRunning(true);
+    resetReviewState();
+    try {
+      const owner = githubOwner.trim();
+      const repository = githubRepository.trim();
+      const result = await runReview({
+        provider: 'github',
+        owner,
+        name: repository,
+        repositoryUrl: `https://github.com/${owner}/${repository}`,
+        defaultBranch: 'main',
+        pullRequestNumber: number
+      });
+      applyReviewResult(result);
+    } catch (error) {
+      setReviewError(error instanceof Error ? error.message : 'GitHub review failed');
     } finally {
       setReviewRunning(false);
     }
@@ -163,6 +205,42 @@ export function App() {
           {health.status === 'error' && <p>Backend status: unavailable</p>}
         </div>
       </section>
+      <form className="workflow-panel github-workflow" onSubmit={handleRunGithubReview}>
+        <div className="workflow-copy">
+          <h2>Review a GitHub PR</h2>
+          <p>Import a public pull request and run it through the CodeRisk review pipeline.</p>
+          <div className="review-target-grid">
+            <label>
+              GitHub owner
+              <input
+                value={githubOwner}
+                onChange={(event) => setGithubOwner(event.target.value)}
+                placeholder="octo-org"
+              />
+            </label>
+            <label>
+              Repository name
+              <input
+                value={githubRepository}
+                onChange={(event) => setGithubRepository(event.target.value)}
+                placeholder="demo-repository"
+              />
+            </label>
+            <label>
+              Pull request number
+              <input
+                type="number"
+                min="1"
+                value={pullRequestNumber}
+                onChange={(event) => setPullRequestNumber(event.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+        <button type="submit" disabled={reviewRunning}>
+          {reviewRunning ? 'Running review' : 'Run GitHub review'}
+        </button>
+      </form>
       <section className="workflow-panel">
         <div>
           <h2>Mock PR Review</h2>

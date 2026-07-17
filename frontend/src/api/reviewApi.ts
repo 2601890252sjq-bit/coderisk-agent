@@ -3,6 +3,14 @@ interface ApiResponse<T> {
   request_id: string;
 }
 
+interface ApiErrorResponse {
+  error?: {
+    code?: string;
+    message?: string;
+  };
+  request_id?: string;
+}
+
 interface RepositoryResponse {
   id: string;
 }
@@ -171,6 +179,31 @@ export interface MockReviewResult {
   timeline: ReviewRunStatusEvent[];
 }
 
+export interface ReviewTarget {
+  provider: 'github' | 'github_mock';
+  owner: string;
+  name: string;
+  repositoryUrl: string;
+  defaultBranch: string;
+  pullRequestNumber: number;
+}
+
+async function requireOk(response: Response, url: string): Promise<void> {
+  if (response.ok) {
+    return;
+  }
+  let payload: ApiErrorResponse | null = null;
+  try {
+    payload = (await response.json()) as ApiErrorResponse;
+  } catch {
+    // Fall back to a URL-specific error when the response body is not JSON.
+  }
+  if (payload?.error?.message) {
+    throw new Error(payload.error.message);
+  }
+  throw new Error(`Request failed: ${url}`);
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
@@ -179,9 +212,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     },
     body: JSON.stringify(body)
   });
-  if (!response.ok) {
-    throw new Error(`Request failed: ${url}`);
-  }
+  await requireOk(response, url);
   const payload = (await response.json()) as ApiResponse<T>;
   return payload.data;
 }
@@ -194,18 +225,14 @@ async function patchJson<T>(url: string, body: unknown): Promise<T> {
     },
     body: JSON.stringify(body)
   });
-  if (!response.ok) {
-    throw new Error(`Request failed: ${url}`);
-  }
+  await requireOk(response, url);
   const payload = (await response.json()) as ApiResponse<T>;
   return payload.data;
 }
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Request failed: ${url}`);
-  }
+  await requireOk(response, url);
   const payload = (await response.json()) as ApiResponse<T>;
   return payload.data;
 }
@@ -227,18 +254,18 @@ async function waitForReviewRun(reviewRunId: string): Promise<ReviewRunSummary> 
   throw new Error('Review run timed out');
 }
 
-export async function runMockReview(): Promise<MockReviewResult> {
+export async function runReview(target: ReviewTarget): Promise<MockReviewResult> {
   const repository = await postJson<RepositoryResponse>('/api/v1/repositories', {
-    provider: 'github_mock',
-    owner: 'demo',
-    name: 'coderisk-demo-shop',
-    url: 'https://github.com/demo/coderisk-demo-shop',
-    default_branch: 'main'
+    provider: target.provider,
+    owner: target.owner,
+    name: target.name,
+    url: target.repositoryUrl,
+    default_branch: target.defaultBranch
   });
 
   const pullRequest = await postJson<PullRequestResponse>(
     `/api/v1/repositories/${repository.id}/pull-requests/import`,
-    { number: 42 }
+    { number: target.pullRequestNumber }
   );
 
   const reviewRun = await postJson<ReviewRunResponse>(
@@ -257,6 +284,17 @@ export async function runMockReview(): Promise<MockReviewResult> {
     report,
     timeline
   };
+}
+
+export async function runMockReview(): Promise<MockReviewResult> {
+  return runReview({
+    provider: 'github_mock',
+    owner: 'demo',
+    name: 'coderisk-demo-shop',
+    repositoryUrl: 'https://github.com/demo/coderisk-demo-shop',
+    defaultBranch: 'main',
+    pullRequestNumber: 42
+  });
 }
 
 export async function approveFinding(findingId: string): Promise<FindingApprovalResult> {

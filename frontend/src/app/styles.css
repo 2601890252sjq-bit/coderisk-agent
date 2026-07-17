@@ -94,6 +94,45 @@ h1 {
   color: #58676f;
 }
 
+.github-workflow {
+  align-items: flex-end;
+}
+
+.workflow-copy {
+  flex: 1;
+}
+
+.review-target-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 180px;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.review-target-grid label {
+  display: grid;
+  gap: 6px;
+  color: #35454d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.review-target-grid input {
+  min-width: 0;
+  border: 1px solid #bccbd2;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.84);
+  color: #172026;
+  font: inherit;
+  font-weight: 500;
+}
+
+.review-target-grid input:focus {
+  border-color: #165d59;
+  outline: 2px solid rgba(22, 93, 89, 0.16);
+}
+
 button {
   border: 0;
   border-radius: 8px;
@@ -628,6 +667,10 @@ button:disabled {
   .workflow-panel {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .review-target-grid {
+    grid-template-columns: 1fr;
   }
 
   .approval-section {
