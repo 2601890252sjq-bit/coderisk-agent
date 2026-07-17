@@ -1,0 +1,19 @@
+{
+  "riskLevel": "CRITICAL",
+  "riskScore": 9,
+  "findingCount": 5,
+  "ruleIds": [
+    "high-risk-module",
+    "test-file-deleted",
+    "ci-failed",
+    "pr-description-empty"
+  ],
+  "toolCalls": [
+    "collect_pr_context",
+    "run_static_risk_rules",
+    "retrieve_evidence",
+    "call_llm_reviewer",
+    "verify_findings",
+    "build_review_report"
+  ]
+}

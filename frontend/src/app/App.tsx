@@ -28,6 +28,7 @@ export function App() {
   const [reviewRunning, setReviewRunning] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [publishedComments, setPublishedComments] = useState<Record<string, PublishFindingCommentResult>>({});
+  const [evalCaseIds, setEvalCaseIds] = useState<Record<string, string>>({});
   const [feedbackSummary, setFeedbackSummary] = useState<FeedbackSummary | null>(null);
   const [busyFindingId, setBusyFindingId] = useState<string | null>(null);
   const [githubOwner, setGithubOwner] = useState('');
@@ -70,6 +71,7 @@ export function App() {
     setReviewError(null);
     setActionError(null);
     setPublishedComments({});
+    setEvalCaseIds({});
     setFeedbackSummary(null);
   }
 
@@ -171,7 +173,10 @@ export function App() {
     setBusyFindingId(finding.id);
     setActionError(null);
     try {
-      await submitFindingFeedback(finding.id, label);
+      const feedback = await submitFindingFeedback(finding.id, label);
+      if (feedback.eval_case_id) {
+        setEvalCaseIds((current) => ({ ...current, [finding.id]: feedback.eval_case_id! }));
+      }
       if (reviewResult) {
         await refreshFeedbackSummary(reviewResult.reviewRun.id);
       }
@@ -333,6 +338,9 @@ export function App() {
                   </div>
                   {publishedComments[finding.id] && (
                     <p className="published-url">{publishedComments[finding.id].published_url}</p>
+                  )}
+                  {evalCaseIds[finding.id] && (
+                    <p className="eval-case-id">Eval case: {evalCaseIds[finding.id]}</p>
                   )}
                 </article>
               ))}

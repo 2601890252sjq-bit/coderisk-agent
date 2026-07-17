@@ -552,6 +552,14 @@ button:disabled {
   word-break: break-all;
 }
 
+.eval-case-id {
+  margin: 8px 0 0;
+  color: #165d59;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .timeline-section,
 .feedback-section {
   display: grid;

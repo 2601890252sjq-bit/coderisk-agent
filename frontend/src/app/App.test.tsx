@@ -171,6 +171,31 @@ describe('App', () => {
           ],
           request_id: 'req_timeline'
         })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: {
+            id: 'feedback_1',
+            finding_id: 'fd_1',
+            label: 'useful',
+            comment: 'Marked as useful from dashboard.',
+            eval_case_id: 'eval_1',
+            created_at: '2026-06-30T09:00:02Z'
+          },
+          request_id: 'req_feedback'
+        })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: {
+            review_run_id: 'rr_1',
+            total: 1,
+            by_label: { useful: 1 }
+          },
+          request_id: 'req_feedback_summary'
+        })
       });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -184,6 +209,7 @@ describe('App', () => {
     expect(screen.getByText('WAITING_HUMAN')).toBeInTheDocument();
     expect(screen.getByText('Findings')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Useful' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Useful' }));
+    expect(await screen.findByText('Eval case: eval_1')).toBeInTheDocument();
   });
 });
